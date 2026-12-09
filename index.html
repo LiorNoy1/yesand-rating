@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yes, And: rating dialogues</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --card: #ffffff; --ink: #1d1d1b; --muted: #6b6a65; --line: #dedcd5;
+    --a: #e8eef7; --b: #fbeedd; --accent: #2f5d8a; --accent-ink: #ffffff; --sel: #2f5d8a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 1.35rem; margin: 0 0 12px; }
+  h2 { font-size: 1.05rem; margin: 0 0 6px; }
+  p { margin: 0 0 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .muted { color: var(--muted); font-size: .92rem; }
+  .hidden { display: none !important; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.c, th.c { text-align: center; width: 3.2em; }
+  input[type=text], textarea { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--line);
+    border-radius: 10px; background: #fff; color: var(--ink); }
+  textarea { min-height: 84px; resize: vertical; }
+  button { font: inherit; cursor: pointer; }
+  .primary { width: 100%; padding: 14px; border: 0; border-radius: 12px; background: var(--accent);
+    color: var(--accent-ink); font-weight: 600; }
+  .primary:disabled { opacity: .35; cursor: default; }
+  .secondary { width: 100%; padding: 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); }
+  .row2 { display: flex; gap: 10px; } .row2 > * { flex: 1; }
+  .progress { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: .9rem; color: var(--muted); }
+  .bar { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+  .ctx { color: var(--muted); font-size: .9rem; border-left: 3px solid var(--line); padding-left: 10px; margin-bottom: 10px; }
+  .ctx div { margin-bottom: 2px; }
+  .bubble { padding: 10px 12px; border-radius: 12px; margin-bottom: 8px; max-width: 92%; }
+  .bubble b { display: block; font-size: .78rem; color: var(--muted); margin-bottom: 2px; letter-spacing: .03em; }
+  .bubble.a { background: var(--a); }
+  .bubble.b { background: var(--b); margin-left: auto; }
+  .q { margin-top: 14px; }
+  .q h2 span { font-weight: 400; color: var(--muted); }
+  .scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 6px; }
+  .scale button { padding: 12px 0; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font-weight: 600; }
+  .scale button.on { background: var(--sel); border-color: var(--sel); color: #fff; }
+  .ends { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; font-size: .95rem; color: var(--muted); margin-top: 4px; white-space: nowrap; }
+  .ends span:nth-child(2) { grid-column: 3; text-align: center; }
+  .ends span:nth-child(3) { grid-column: 5; text-align: right; }
+  .q + .q { margin-top: 30px; }
+  .check { display: flex; align-items: center; gap: 8px; margin: 16px 0 8px; }
+  .check input { width: 20px; height: 20px; }
+  .link { background: none; border: 0; color: var(--accent); padding: 4px 0; text-decoration: underline; }
+  .status { min-height: 1.2em; font-size: .85rem; color: var(--muted); text-align: center; margin-top: 8px; }
+  .err { color: #a3261b; }
+  #welcome h1 { font-size: 1.6rem; }
+  .bubble { font-size: 1.5rem; line-height: 1.3; }
+  .ctx { font-size: 1.1rem; }
+  #welcome .card, #welcome input[type=text] { font-size: 1.15rem; }
+</style>
+</head>
+<body>
+<main>
+
+  <section id="loading"><p class="muted">Loading…</p></section>
+
+  <section id="welcome" class="hidden">
+    <h1>Yes, And: rating dialogues</h1>
+    <div class="card">
+      <p><span id="nCore">12</span> short dialogues, about <span id="minutes">7</span> minutes. In each, A makes an offer and B responds.</p>
+      <p>Rate B's response on two separate questions:</p>
+      <p><b>Yes:</b> did B accept what A established in the scene?<br>
+         <b>And:</b> did B add something new to the scene?</p>
+      <p>A response can have one without the other. There are no right answers; your judgment as a teacher is what we want.</p>
+      <div id="example">
+        <p class="muted" style="margin-top:4px">Example. A: “There's a dragon in the kitchen.”</p>
+        <table>
+          <tr><th>B replies</th><th class="c">Yes</th><th class="c">And</th></tr>
+          <tr><td>“What dragon? Anyway, I'm tired.”</td><td class="c">no</td><td class="c">no</td></tr>
+          <tr><td>“No, it's a robot, and it's recording us.”</td><td class="c">no</td><td class="c">yes</td></tr>
+          <tr><td>“Yes, there's a dragon in the kitchen.”</td><td class="c">yes</td><td class="c">no</td></tr>
+          <tr><td>“Yes, and it's a golden dragon.”</td><td class="c">yes</td><td class="c">yes</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Your name</h2>
+      <input id="name" type="text" autocomplete="name" placeholder="First name is enough">
+    </div>
+    <button id="start" class="primary" disabled>Start</button>
+  </section>
+
+  <section id="item" class="hidden">
+    <div class="progress"><span id="count"></span><div class="bar"><div id="barfill"></div></div></div>
+    <div class="card">
+      <div id="ctx" class="ctx"></div>
+      <div class="bubble a"><b>A</b><span id="textA"></span></div>
+      <div class="bubble b"><b>B</b><span id="textB"></span></div>
+    </div>
+    <div class="card">
+      <div class="q" style="margin-top:0">
+        <h2>Yes <span>did B accept what A established?</span></h2>
+        <div class="scale" data-dim="yes"></div>
+        <div class="ends"><span>not at all</span><span>somewhat</span><span>very much</span></div>
+      </div>
+      <div class="q">
+        <h2>And <span>did B add something new?</span></h2>
+        <div class="scale" data-dim="and"></div>
+        <div class="ends"><span>not at all</span><span>somewhat</span><span>very much</span></div>
+      </div>
+      <label class="check"><input id="hard" type="checkbox"> Hard to judge</label>
+      <button id="addComment" class="link" type="button">Add a comment</button>
+      <textarea id="comment" class="hidden" placeholder="Optional"></textarea>
+    </div>
+    <button id="next" class="primary" disabled>Next</button>
+    <div id="status" class="status"></div>
+  </section>
+
+  <section id="more" class="hidden">
+    <h1>Thank you, that was the main part.</h1>
+    <div class="card"><p><span id="nBonus">4</span> more dialogues, about 2 minutes. Want to continue?</p></div>
+    <div class="row2">
+      <button id="moreNo" class="secondary">Finish</button>
+      <button id="moreYes" class="primary">Continue</button>
+    </div>
+  </section>
+
+  <section id="closing" class="hidden">
+    <h1>One last question</h1>
+    <div class="card">
+      <h2 id="closingQ"></h2>
+      <p class="muted">Optional.</p>
+      <textarea id="closingA"></textarea>
+    </div>
+    <button id="closingSend" class="primary">Done</button>
+  </section>
+
+  <section id="done" class="hidden">
+    <h1>Thank you!</h1>
+    <div class="card"><p id="doneMsg">Your answers are saved. You can close this page.</p></div>
+    <div id="doneStatus" class="status"></div>
+  </section>
+
+</main>
+<script>
+// ---------------- SETTINGS: edit here ----------------
+var FORM = {
+  // From the Form's pre-filled link: https://docs.google.com/forms/d/e/<ID>/viewform?...
+  // Leave id empty for test mode (nothing is sent; answers are printed in the browser console).
+  id: '1FAIpQLSeyqsSGvU7ysb7f7hzkLfWsgILuAhUWUuPN9uEYdrVB_lyo9Q',
+  entries: { rater: '995978435', session: '857297372', item: '248545285', yes: '649806069', and: '1339851038',
+             hard: '2039122312', comment: '1243021543', seconds: '40098321' }
+};
+var SETTINGS = {
+  showExample: false,   // true shows the dragon table on the first screen
+  minutes: 7,
+  closingQuestion: 'Was there something you judged in these replies that is neither Yes nor And?'
+};
+// Items in the order raters see them. set: core or bonus. context: earlier lines shown in grey.
+var ITEMS = [
+  { id: 'T01', set: 'core', context: [], A: 'The dragon looks hungry.', B: "Let's keep talking about the weather." },
+  { id: 'T02', set: 'core', context: [], A: 'I think our train has been canceled.', B: 'The announcement board is completely blank.' },
+  { id: 'T03', set: 'core', context: [], A: 'I found a mysterious letter under your door.', B: "A letter? Under my door? That's strange." },
+  { id: 'T04', set: 'core', context: [], A: 'The mayor is secretly a vampire.', B: "Actually, she's a werewolf, and she transforms every full moon." },
+  { id: 'T05', set: 'core', context: [], A: 'The map is upside down.', B: "That's why we kept walking in circles." },
+  { id: 'T06', set: 'core', context: [], A: "That's right. Believe you can fly with your new wings.", B: "Oh, wow, I'm doing it. Bye!" },
+  { id: 'T07', set: 'core', context: [], A: 'I sold my car.', B: "So we'll take the train." },
+  { id: 'T08', set: 'core', context: [], A: 'I baked this cake for you.', B: "Then I'll make the tea." },
+  { id: 'T09', set: 'core', context: ["One Friday we were at Idan's", 'Yes and we ordered hamburgers'],
+    A: 'Yes and there were many good toppings', B: 'Yes and then Dor brought a huge sword' },
+  { id: 'T10', set: 'core', context: [], A: 'I brought an umbrella.', B: "Good, then it probably won't rain." },
+  { id: 'T11', set: 'core', context: [], A: "We're out of time.", B: "Then we'll make more." },
+  { id: 'T12', set: 'core', context: ['Yes, and Idan decided it was a good idea to play with it'],
+    A: 'Yes, and we thought it was better to get him away before he became too dangerous',
+    B: 'Yes, and we remembered all the times that Idan was cut from shelves and leaves' },
+  { id: 'B01', set: 'bonus', context: [], A: 'I forgot your birthday.', B: 'You forgot my birthday, but you still showed up.' },
+  { id: 'B02', set: 'bonus', context: [], A: 'I sold my car.', B: 'Oh no! Was it because you lost your job?' },
+  { id: 'B03', set: 'bonus', context: [], A: 'I sold my car.', B: 'Oh no, I heard you lost your job.' },
+  { id: 'B04', set: 'bonus', context: ['Yes, and the nurse was rude to us.'],
+    A: 'Yes, she said we were wasting her time.', B: 'Yes, and then the doctor came and he was very kind.' }
+];
+// ------------------------------------------------------
+
+(function () {
+  var cfg = { items: ITEMS, showExample: SETTINGS.showExample, minutes: SETTINGS.minutes, closingQuestion: SETTINGS.closingQuestion };
+  var queue = [], items = [], idx = 0, phase = 'core', shownAt = 0;
+  var cur = { yes: null, and: null };
+  var session = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  var $ = function (id) { return document.getElementById(id); };
+  function show(id) {
+    ['loading', 'welcome', 'item', 'more', 'closing', 'done'].forEach(function (s) {
+      $(s).classList.toggle('hidden', s !== id);
+    });
+    window.scrollTo(0, 0);
+  }
+  function rater() { return $('name').value.trim(); }
+
+  // ---- sending: one answer at a time, retried until the network accepts it ----
+  function send(rec) {
+    if (!FORM.id) { console.log('TEST MODE, not sent:', rec); return Promise.resolve(); }
+    var body = new URLSearchParams();
+    Object.keys(FORM.entries).forEach(function (k) {
+      var v = rec[k]; if (v === null || v === undefined) v = '';
+      body.append('entry.' + FORM.entries[k], String(v));
+    });
+    // no-cors: Google does not let the page read the reply; a network failure still rejects.
+    return fetch('https://docs.google.com/forms/d/e/' + FORM.id + '/formResponse',
+      { method: 'POST', mode: 'no-cors', body: body });
+  }
+  var sending = false, failures = 0;
+  function save(rec) { queue.push(rec); pump(); }
+  function pump() {
+    if (sending || !queue.length) { updateStatus(); return; }
+    sending = true; updateStatus();
+    send(queue[0]).then(function () {
+      queue.shift(); sending = false; failures = 0; pump();
+    }, function () {
+      sending = false; failures++; updateStatus();
+      setTimeout(pump, Math.min(30000, 2000 * failures));
+    });
+  }
+  function updateStatus() {
+    var msg = '', bad = failures > 1;
+    if (queue.length) msg = bad ? 'Saving failed, retrying… (check your connection)' : 'Saving…';
+    ['status', 'doneStatus'].forEach(function (id) {
+      $(id).textContent = msg; $(id).classList.toggle('err', bad);
+    });
+    $('doneMsg').textContent = queue.length
+      ? 'Saving your last answers, please keep this page open for a moment.'
+      : 'Your answers are saved. You can close this page.';
+  }
+  window.addEventListener('beforeunload', function (e) {
+    if (queue.length) { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  // ---- welcome ----
+  $('name').addEventListener('input', function () { $('start').disabled = !rater(); });
+  $('start').addEventListener('click', function () {
+    items = cfg.items.filter(function (it) { return it.set === 'core'; });
+    phase = 'core'; idx = 0; renderItem();
+  });
+
+  // ---- item screen ----
+  document.querySelectorAll('.scale').forEach(function (box) {
+    for (var v = 1; v <= 5; v++) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = v; b.dataset.v = v;
+      box.appendChild(b);
+    }
+    box.addEventListener('click', function (e) {
+      var v = e.target.dataset && e.target.dataset.v; if (!v) return;
+      var dim = box.dataset.dim;
+      cur[dim] = cur[dim] === Number(v) ? null : Number(v); // tap again to clear
+      box.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', Number(x.dataset.v) === cur[dim]); });
+      checkNext();
+    });
+  });
+  $('hard').addEventListener('change', checkNext);
+  $('addComment').addEventListener('click', function () {
+    $('comment').classList.remove('hidden'); $('addComment').classList.add('hidden'); $('comment').focus();
+  });
+  function checkNext() {
+    $('next').disabled = !((cur.yes && cur.and) || $('hard').checked);
+  }
+  function renderItem() {
+    var it = items[idx];
+    cur = { yes: null, and: null };
+    document.querySelectorAll('.scale button').forEach(function (x) { x.classList.remove('on'); });
+    $('hard').checked = false;
+    $('comment').value = ''; $('comment').classList.add('hidden'); $('addComment').classList.remove('hidden');
+    var ctx = $('ctx'); ctx.textContent = '';
+    ctx.classList.toggle('hidden', !it.context.length);
+    if (it.context.length) {
+      var h = document.createElement('div'); h.textContent = 'Earlier in the story:'; h.style.fontStyle = 'italic';
+      ctx.appendChild(h);
+      it.context.forEach(function (line) { var d = document.createElement('div'); d.textContent = line; ctx.appendChild(d); });
+    }
+    $('textA').textContent = it.A;
+    $('textB').textContent = it.B;
+    $('count').textContent = (idx + 1) + ' / ' + items.length;
+    $('barfill').style.width = (100 * idx / items.length) + '%';
+    $('next').textContent = idx === items.length - 1 ? 'Save' : 'Next';
+    checkNext(); shownAt = Date.now(); show('item');
+  }
+  $('next').addEventListener('click', function () {
+    var it = items[idx];
+    save({ rater: rater(), session: session, item: it.id, yes: cur.yes, and: cur.and,
+      hard: $('hard').checked ? 'TRUE' : '', comment: $('comment').value.trim(),
+      seconds: Math.round((Date.now() - shownAt) / 1000) });
+    idx++;
+    if (idx < items.length) { renderItem(); return; }
+    var bonus = cfg.items.filter(function (x) { return x.set === 'bonus'; });
+    if (phase === 'core' && bonus.length) {
+      $('nBonus').textContent = bonus.length; show('more');
+    } else { toClosing(); }
+  });
+
+  // ---- bonus / closing / done ----
+  $('moreYes').addEventListener('click', function () {
+    items = cfg.items.filter(function (x) { return x.set === 'bonus'; });
+    phase = 'bonus'; idx = 0; renderItem();
+  });
+  $('moreNo').addEventListener('click', toClosing);
+  function toClosing() {
+    if (cfg.closingQuestion) { $('closingQ').textContent = cfg.closingQuestion; show('closing'); }
+    else finish();
+  }
+  $('closingSend').addEventListener('click', function () {
+    var a = $('closingA').value.trim();
+    if (a) save({ rater: rater(), session: session, item: 'CLOSING', comment: a });
+    finish();
+  });
+  function finish() { updateStatus(); show('done'); }
+
+  // ---- start ----
+  var nCore = cfg.items.filter(function (x) { return x.set === 'core'; }).length;
+  $('nCore').textContent = nCore;
+  $('minutes').textContent = cfg.minutes;
+  $('example').classList.toggle('hidden', !cfg.showExample);
+  show('welcome');
+})();
+</script>
+</body>
+</html>
