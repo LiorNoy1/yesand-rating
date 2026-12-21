@@ -240,8 +240,8 @@ var STORIES = [
  }
 ];
 var STORY_INTRO =
-  '<p>Two players, P1 and P2, built this story one line at a time. You rate every line from line 2 on: ' +
-  'B is the line you rate, A is the line just before it. Earlier lines appear in grey above.</p>' +
+  '<p>Two players built this story one line at a time. You will see it in order, two lines at a time: ' +
+  'B is the line you rate, A is the line just before it.</p>' +
   '<p><b>Yes:</b> did B accept what A established in the scene?<br>' +
   '<b>And:</b> did B add something new to the scene?<br>' +
   '<b>Overall:</b> how good is B\'s response as improv?</p>';
@@ -256,7 +256,7 @@ STORIES.forEach(function (s) {
   var items = [];
   for (var n = 2; n <= s.lines.length; n++) {
     items.push({ id: s.key + '_' + (n < 10 ? '0' : '') + n, set: 'core', story: true,
-      context: s.lines.slice(0, n - 2), A: s.lines[n - 2], B: s.lines[n - 1], n: n });
+      context: [], A: s.lines[n - 2], B: s.lines[n - 1], n: n });
   }
   SETS.push({ key: s.key, title: s.title, quality: true, items: items, closingItem: 'CLOSING_' + s.key,
     line: 'A full two-player story, ' + s.lines.length + ' lines, about ' + s.minutes + ' minutes.',
@@ -388,8 +388,6 @@ STORIES.forEach(function (s) {
         ctx.appendChild(d);
       });
     }
-    $('labelA').textContent = it.story ? 'A (' + who(it.n - 1) + ')' : 'A';
-    $('labelB').textContent = it.story ? 'B (' + who(it.n) + ')' : 'B';
     $('textA').textContent = it.A;
     $('textB').textContent = it.B;
     $('count').textContent = (idx + 1) + ' / ' + items.length;
