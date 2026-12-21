@@ -58,6 +58,15 @@
   .bubble { font-size: 1.5rem; line-height: 1.3; }
   .ctx { font-size: 1.1rem; }
   #welcome .card, #welcome input[type=text] { font-size: 1.15rem; }
+  .q.overall { border-top: 1px solid var(--line); padding-top: 14px; }
+  .setbtn { display: block; width: 100%; text-align: left; padding: 14px 16px; margin-bottom: 10px;
+    border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); }
+  .setbtn b { display: block; font-size: 1.1rem; margin-bottom: 2px; }
+  .setbtn span { color: var(--muted); font-size: .95rem; }
+  .setbtn:disabled { opacity: .45; cursor: default; }
+  #landing h1 { font-size: 1.6rem; }
+  #landing .card, #landing input[type=text], #intro .card { font-size: 1.15rem; }
+  .ctx.story { max-height: 38vh; overflow-y: auto; }
 </style>
 </head>
 <body>
@@ -65,38 +74,37 @@
 
   <section id="loading"><p class="muted">Loading…</p></section>
 
-  <section id="welcome" class="hidden">
-    <h1>Yes, And: rating dialogues</h1>
+  <section id="landing" class="hidden">
+    <h1>Yes, And: rating improv lines</h1>
     <div class="card">
-      <p><span id="nCore">12</span> short dialogues, about <span id="minutes">7</span> minutes. In each, A makes an offer and B responds.</p>
-      <p>Rate B's response on two separate questions:</p>
+      <p>In each dialogue, A makes an offer and B responds. Rate B's response on separate questions:</p>
       <p><b>Yes:</b> did B accept what A established in the scene?<br>
          <b>And:</b> did B add something new to the scene?</p>
       <p>A response can have one without the other. There are no right answers; your judgment as a teacher is what we want.</p>
-      <div id="example">
-        <p class="muted" style="margin-top:4px">Example. A: “There's a dragon in the kitchen.”</p>
-        <table>
-          <tr><th>B replies</th><th class="c">Yes</th><th class="c">And</th></tr>
-          <tr><td>“What dragon? Anyway, I'm tired.”</td><td class="c">no</td><td class="c">no</td></tr>
-          <tr><td>“No, it's a robot, and it's recording us.”</td><td class="c">no</td><td class="c">yes</td></tr>
-          <tr><td>“Yes, there's a dragon in the kitchen.”</td><td class="c">yes</td><td class="c">no</td></tr>
-          <tr><td>“Yes, and it's a golden dragon.”</td><td class="c">yes</td><td class="c">yes</td></tr>
-        </table>
-      </div>
     </div>
     <div class="card">
       <h2>Your name</h2>
       <input id="name" type="text" autocomplete="name" placeholder="First name is enough">
     </div>
-    <button id="start" class="primary" disabled>Start</button>
+    <h2>Choose a set</h2>
+    <div id="setList"></div>
+  </section>
+
+  <section id="intro" class="hidden">
+    <h1 id="introTitle"></h1>
+    <div class="card" id="introText"></div>
+    <div class="row2">
+      <button id="introBack" class="secondary">Back</button>
+      <button id="introStart" class="primary">Start</button>
+    </div>
   </section>
 
   <section id="item" class="hidden">
     <div class="progress"><span id="count"></span><div class="bar"><div id="barfill"></div></div></div>
     <div class="card">
       <div id="ctx" class="ctx"></div>
-      <div class="bubble a"><b>A</b><span id="textA"></span></div>
-      <div class="bubble b"><b>B</b><span id="textB"></span></div>
+      <div class="bubble a"><b id="labelA">A</b><span id="textA"></span></div>
+      <div class="bubble b"><b id="labelB">B</b><span id="textB"></span></div>
     </div>
     <div class="card">
       <div class="q" style="margin-top:0">
@@ -108,6 +116,11 @@
         <h2>And <span>did B add something new?</span></h2>
         <div class="scale" data-dim="and"></div>
         <div class="ends"><span>not at all</span><span>somewhat</span><span>very much</span></div>
+      </div>
+      <div class="q overall" id="qQuality">
+        <h2>Overall <span>how good is B's response as improv?</span></h2>
+        <div class="scale" data-dim="quality"></div>
+        <div class="ends"><span>poor</span><span>okay</span><span>excellent</span></div>
       </div>
       <label class="check"><input id="hard" type="checkbox"> Hard to judge</label>
       <button id="addComment" class="link" type="button">Add a comment</button>
@@ -138,7 +151,8 @@
 
   <section id="done" class="hidden">
     <h1>Thank you!</h1>
-    <div class="card"><p id="doneMsg">Your answers are saved. You can close this page.</p></div>
+    <div class="card"><p id="doneMsg">Your answers are saved.</p></div>
+    <button id="another" class="primary">Rate another set</button>
     <div id="doneStatus" class="status"></div>
   </section>
 
@@ -150,15 +164,11 @@ var FORM = {
   // Leave id empty for test mode (nothing is sent; answers are printed in the browser console).
   id: '1FAIpQLSeyqsSGvU7ysb7f7hzkLfWsgILuAhUWUuPN9uEYdrVB_lyo9Q',
   entries: { rater: '995978435', session: '857297372', item: '248545285', yes: '649806069', and: '1339851038',
-             hard: '2039122312', comment: '1243021543', seconds: '40098321' }
+             hard: '2039122312', comment: '1243021543', seconds: '40098321',
+             quality: '' }   // quality: Form entry ID. While empty, the Overall score is saved inside the comment as [quality N].
 };
-var SETTINGS = {
-  showExample: false,   // true shows the dragon table on the first screen
-  minutes: 7,
-  closingQuestion: 'Was there something you judged in these replies that is neither Yes nor And?'
-};
-// Items in the order raters see them. set: core or bonus. context: earlier lines shown in grey.
-var ITEMS = [
+// Short dialogues. context: earlier lines shown in grey.
+var SHORT_ITEMS = [
   { id: 'T01', set: 'core', context: [], A: 'The dragon looks hungry.', B: "Let's keep talking about the weather." },
   { id: 'T02', set: 'core', context: [], A: 'I think our train has been canceled.', B: 'The announcement board is completely blank.' },
   { id: 'T03', set: 'core', context: [], A: 'I found a mysterious letter under your door.', B: "A letter? Under my door? That's strange." },
@@ -180,16 +190,87 @@ var ITEMS = [
   { id: 'B04', set: 'bonus', context: ['Yes, and the nurse was rude to us.'],
     A: 'Yes, she said we were wasting her time.', B: 'Yes, and then the doctor came and he was very kind.' }
 ];
+// Full stories from Vidra et al. (2025), human-human games, lines as typed by the players.
+var STORIES = [
+ {
+  "key": "HH1",
+  "title": "Story 1: the robot and the bank",
+  "minutes": 8,
+  "lines": [
+   "Remember three weeks ago when we saw a movie?",
+   "yes with the cool 3D glasses",
+   "yes and it looked so real that you fell off your chair",
+   "yes and I broke my neck in 4 places",
+   "yes and the doctors built you back as a robot - stronger than ever before",
+   "yes! and they made my arms from dragon metal",
+   "yes and we used your strength to rob a bank",
+   "yes and got inside this bank",
+   "yes and we found all the rare diamonds, jewellery and a secret treasure map",
+   "yes! and I remember how you recognized the diamonds, it was like you had super vision",
+   "yes! Those are were the diamonds I bought my wife 12 years before",
+   "yes and your wife ate them at the first day in your honeymoon",
+   "yes and that's when I filed for divorce",
+   "yes and it was so sad when she put those expensive diamonds in her stomach",
+   "yes so when we saw the diamonds in the bank we went back home for a cup of tea and television",
+   "yes and started to celebrate our first accomplishment with my new robot arms",
+   "yes and we high fived - and because of your strength my hands exploaded",
+   "yes and we called the same doctor, so he will give you super arms also",
+   "yes and I got married to the doctor"
+  ]
+ },
+ {
+  "key": "HH15",
+  "title": "Story 2: the hot pepper from the moon",
+  "minutes": 6,
+  "lines": [
+   "Remember a year and a half ago when we visited the dark side of the moon?",
+   "You must remember! I found a really hot pepper there. Do you remember trying it?",
+   "Yes, he was so hot that we fueled the spaceship with him and flew back home to New York",
+   "Yes, and then when we got to eighty-eighth by two hundred and five avenues we went to the Apple store",
+   "Yes, and in the store they admired us so much that they appointed us CEOs of Apple",
+   "Then we went to Tim Cook's house and we beat him a little",
+   "Yes and he was so impressed with our hitting abilities that he made us CEOs of the planet",
+   "Then we decided to turn Earth into a spaceship and flew them all together to the neighboring galaxy",
+   "Yes, and we saw that the entire planet is made up of a culture that works on hot peppers",
+   "Then we realized that if we return to the moon soon we will be multi-ultra billionaires",
+   "Yes and we did that and poured all the money into one pile that was higher than the pyramids in Giza",
+   "Then we went to eat shawarma at Gemil",
+   "And we lived happily ever after"
+  ]
+ }
+];
+var STORY_INTRO =
+  '<p>Two players, P1 and P2, built this story one line at a time. You rate every line from line 2 on: ' +
+  'B is the line you rate, A is the line just before it. Earlier lines appear in grey above.</p>' +
+  '<p><b>Yes:</b> did B accept what A established in the scene?<br>' +
+  '<b>And:</b> did B add something new to the scene?<br>' +
+  '<b>Overall:</b> how good is B\'s response as improv?</p>';
+var SETS = [
+  { key: 'short', title: 'Short dialogues', line: '12 separate pairs of lines, about 7 minutes. Yes and And only.',
+    quality: false, items: SHORT_ITEMS, closingItem: 'CLOSING',
+    intro: '<p>12 short dialogues, each from a different scene. Rate each B on Yes and And.</p>' +
+           '<p>A response can have one without the other.</p>',
+    closingQuestion: 'Was there something you judged in these replies that is neither Yes nor And?' }
+];
+STORIES.forEach(function (s) {
+  var items = [];
+  for (var n = 2; n <= s.lines.length; n++) {
+    items.push({ id: s.key + '_' + (n < 10 ? '0' : '') + n, set: 'core', story: true,
+      context: s.lines.slice(0, n - 2), A: s.lines[n - 2], B: s.lines[n - 1], n: n });
+  }
+  SETS.push({ key: s.key, title: s.title, quality: true, items: items, closingItem: 'CLOSING_' + s.key,
+    line: 'A full two-player story, ' + s.lines.length + ' lines, about ' + s.minutes + ' minutes.',
+    intro: STORY_INTRO, closingQuestion: 'Was there something you judged in this story that the three questions did not cover?' });
+});
 // ------------------------------------------------------
 
 (function () {
-  var cfg = { items: ITEMS, showExample: SETTINGS.showExample, minutes: SETTINGS.minutes, closingQuestion: SETTINGS.closingQuestion };
-  var queue = [], items = [], idx = 0, phase = 'core', shownAt = 0;
-  var cur = { yes: null, and: null };
+  var queue = [], items = [], idx = 0, phase = 'core', shownAt = 0, set = null, doneSets = {};
+  var cur = { yes: null, and: null, quality: null };
   var session = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   var $ = function (id) { return document.getElementById(id); };
   function show(id) {
-    ['loading', 'welcome', 'item', 'more', 'closing', 'done'].forEach(function (s) {
+    ['loading', 'landing', 'intro', 'item', 'more', 'closing', 'done'].forEach(function (s) {
       $(s).classList.toggle('hidden', s !== id);
     });
     window.scrollTo(0, 0);
@@ -201,6 +282,7 @@ var ITEMS = [
     if (!FORM.id) { console.log('TEST MODE, not sent:', rec); return Promise.resolve(); }
     var body = new URLSearchParams();
     Object.keys(FORM.entries).forEach(function (k) {
+      if (!FORM.entries[k]) return;
       var v = rec[k]; if (v === null || v === undefined) v = '';
       body.append('entry.' + FORM.entries[k], String(v));
     });
@@ -228,16 +310,38 @@ var ITEMS = [
     });
     $('doneMsg').textContent = queue.length
       ? 'Saving your last answers, please keep this page open for a moment.'
-      : 'Your answers are saved. You can close this page.';
+      : 'Your answers are saved. You can rate another set or close this page.';
   }
   window.addEventListener('beforeunload', function (e) {
     if (queue.length) { e.preventDefault(); e.returnValue = ''; }
   });
 
-  // ---- welcome ----
-  $('name').addEventListener('input', function () { $('start').disabled = !rater(); });
-  $('start').addEventListener('click', function () {
-    items = cfg.items.filter(function (it) { return it.set === 'core'; });
+  // ---- landing ----
+  function renderLanding() {
+    var list = $('setList'); list.textContent = '';
+    SETS.forEach(function (s) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'setbtn'; b.disabled = !rater();
+      var t = document.createElement('b'); t.textContent = s.title + (doneSets[s.key] ? '  ✓ done' : '');
+      var d = document.createElement('span'); d.textContent = s.line;
+      b.appendChild(t); b.appendChild(d);
+      b.addEventListener('click', function () { openSet(s); });
+      list.appendChild(b);
+    });
+    show('landing');
+  }
+  $('name').addEventListener('input', function () {
+    document.querySelectorAll('.setbtn').forEach(function (b) { b.disabled = !rater(); });
+  });
+  function openSet(s) {
+    set = s;
+    $('introTitle').textContent = s.title;
+    $('introText').innerHTML = s.intro;
+    show('intro');
+  }
+  $('introBack').addEventListener('click', renderLanding);
+  $('introStart').addEventListener('click', function () {
+    items = set.items.filter(function (it) { return it.set === 'core'; });
     phase = 'core'; idx = 0; renderItem();
   });
 
@@ -261,36 +365,48 @@ var ITEMS = [
     $('comment').classList.remove('hidden'); $('addComment').classList.add('hidden'); $('comment').focus();
   });
   function checkNext() {
-    $('next').disabled = !((cur.yes && cur.and) || $('hard').checked);
+    var full = cur.yes && cur.and && (!set.quality || cur.quality);
+    $('next').disabled = !(full || $('hard').checked);
   }
+  function who(n) { return n % 2 ? 'P1' : 'P2'; }
   function renderItem() {
     var it = items[idx];
-    cur = { yes: null, and: null };
+    cur = { yes: null, and: null, quality: null };
     document.querySelectorAll('.scale button').forEach(function (x) { x.classList.remove('on'); });
+    $('qQuality').classList.toggle('hidden', !set.quality);
     $('hard').checked = false;
     $('comment').value = ''; $('comment').classList.add('hidden'); $('addComment').classList.remove('hidden');
     var ctx = $('ctx'); ctx.textContent = '';
     ctx.classList.toggle('hidden', !it.context.length);
+    ctx.classList.toggle('story', !!it.story);
     if (it.context.length) {
       var h = document.createElement('div'); h.textContent = 'Earlier in the story:'; h.style.fontStyle = 'italic';
       ctx.appendChild(h);
-      it.context.forEach(function (line) { var d = document.createElement('div'); d.textContent = line; ctx.appendChild(d); });
+      it.context.forEach(function (line, i) {
+        var d = document.createElement('div');
+        d.textContent = it.story ? who(i + 1) + ': ' + line : line;
+        ctx.appendChild(d);
+      });
     }
+    $('labelA').textContent = it.story ? 'A (' + who(it.n - 1) + ')' : 'A';
+    $('labelB').textContent = it.story ? 'B (' + who(it.n) + ')' : 'B';
     $('textA').textContent = it.A;
     $('textB').textContent = it.B;
     $('count').textContent = (idx + 1) + ' / ' + items.length;
     $('barfill').style.width = (100 * idx / items.length) + '%';
     $('next').textContent = idx === items.length - 1 ? 'Save' : 'Next';
     checkNext(); shownAt = Date.now(); show('item');
+    ctx.scrollTop = ctx.scrollHeight;
   }
   $('next').addEventListener('click', function () {
-    var it = items[idx];
-    save({ rater: rater(), session: session, item: it.id, yes: cur.yes, and: cur.and,
-      hard: $('hard').checked ? 'TRUE' : '', comment: $('comment').value.trim(),
+    var it = items[idx], comment = $('comment').value.trim();
+    if (set.quality && cur.quality && !FORM.entries.quality) comment = ('[quality ' + cur.quality + '] ' + comment).trim();
+    save({ rater: rater(), session: session, item: it.id, yes: cur.yes, and: cur.and, quality: cur.quality,
+      hard: $('hard').checked ? 'TRUE' : '', comment: comment,
       seconds: Math.round((Date.now() - shownAt) / 1000) });
     idx++;
     if (idx < items.length) { renderItem(); return; }
-    var bonus = cfg.items.filter(function (x) { return x.set === 'bonus'; });
+    var bonus = set.items.filter(function (x) { return x.set === 'bonus'; });
     if (phase === 'core' && bonus.length) {
       $('nBonus').textContent = bonus.length; show('more');
     } else { toClosing(); }
@@ -298,27 +414,25 @@ var ITEMS = [
 
   // ---- bonus / closing / done ----
   $('moreYes').addEventListener('click', function () {
-    items = cfg.items.filter(function (x) { return x.set === 'bonus'; });
+    items = set.items.filter(function (x) { return x.set === 'bonus'; });
     phase = 'bonus'; idx = 0; renderItem();
   });
   $('moreNo').addEventListener('click', toClosing);
   function toClosing() {
-    if (cfg.closingQuestion) { $('closingQ').textContent = cfg.closingQuestion; show('closing'); }
+    $('closingA').value = '';
+    if (set.closingQuestion) { $('closingQ').textContent = set.closingQuestion; show('closing'); }
     else finish();
   }
   $('closingSend').addEventListener('click', function () {
     var a = $('closingA').value.trim();
-    if (a) save({ rater: rater(), session: session, item: 'CLOSING', comment: a });
+    if (a) save({ rater: rater(), session: session, item: set.closingItem, comment: a });
     finish();
   });
-  function finish() { updateStatus(); show('done'); }
+  function finish() { doneSets[set.key] = true; updateStatus(); show('done'); }
+  $('another').addEventListener('click', renderLanding);
 
   // ---- start ----
-  var nCore = cfg.items.filter(function (x) { return x.set === 'core'; }).length;
-  $('nCore').textContent = nCore;
-  $('minutes').textContent = cfg.minutes;
-  $('example').classList.toggle('hidden', !cfg.showExample);
-  show('welcome');
+  renderLanding();
 })();
 </script>
 </body>
